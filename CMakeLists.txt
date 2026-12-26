@@ -24,6 +24,11 @@ FetchContent_MakeAvailable(tracy)
 # Build Server
 add_executable(server
     server/main.cpp
+    server/network/TCPServer.cpp
+    server/network/ConnManager.cpp
+    server/network/Conn.cpp
+    server/network/TCPConnHandler.cpp
+    server/thread/ThreadPool.cpp
 )
 
 target_include_directories(server PRIVATE include server)
