@@ -61,9 +61,9 @@ void TCPConnHandler::run() {
 
             ConnId id = connIds[i];
 
-            if (pfd.revents | POLLIN) handleRWError(id, handleRead(id));
-            if (pfd.revents | POLLOUT) handleRWError(id, handleWrite(id));
-            if (pfd.revents | POLLERR) handleRWError(id, 0);
+            if (pfd.revents & POLLIN) handleRWError(id, handleRead(id));
+            if (pfd.revents & POLLOUT) handleRWError(id, handleWrite(id));
+            if (pfd.revents & POLLERR) handleRWError(id, 0);
         }
     }
 }
@@ -73,6 +73,9 @@ void TCPConnHandler::addConn(std::shared_ptr<Conn> conn) {
 
     std::lock_guard<std::mutex> lock(mtx);
     connections.emplace(conn->id, std::move(conn));
+
+    uint64_t v = 1;
+    write(efd_, &v, sizeof(v));
 }
 Conn* TCPConnHandler::getConn(ConnId id) {
     auto it = connections.find(id);
@@ -90,10 +93,7 @@ void TCPConnHandler::destoryConn(ConnId id) {
     auto it = connections.find(id);
     if (it == connections.end()) return;
 
-    int fd = it->second->fd();
-    if (fd >= 0) close(fd);
-
-    it->second->fd(-1);
+    it->second->closeConn();
     connections.erase(it);
 }
 
@@ -111,21 +111,27 @@ bool TCPConnHandler::running() const noexcept {
 int TCPConnHandler::handleRead(ConnId id) {
     auto it = connections.find(id);
     if (it == connections.end()) return 0;
+
     Conn& conn = *it->second;
+    if (conn.fd() < 0) return -1;
 
     uint8_t rbuf[64 * 1024];
 
     ssize_t rv = read(conn.fd(), rbuf, sizeof(rbuf));
     if (rv <= 0) return rv;
 
-    conn.incoming.insert(conn.incoming.end(), rbuf, rbuf + sizeof(rbuf));
+    conn.incoming.insert(conn.incoming.end(), rbuf, rbuf + rv);
+
+    conn.try_decodePacket();
     return rv;
 }
 
 int TCPConnHandler::handleWrite(ConnId id) {
     auto it = connections.find(id);
     if (it == connections.end()) return 0;
+
     Conn& conn = *it->second;
+    if (conn.fd() < 0) return -1;
 
     std::size_t size = conn.outgoing.size() - conn.outgoingOffset;
     if (size == 0) return -1;
@@ -134,7 +140,10 @@ int TCPConnHandler::handleWrite(ConnId id) {
     if (wv <= 0) return wv;
 
     conn.outgoingOffset += wv;
-    if (conn.outgoingOffset == conn.outgoing.size()) conn.clearOutgoing();
+    if (conn.outgoingOffset == conn.outgoing.size()) {
+        conn.outgoing.clear();
+        conn.outgoingOffset = 0;
+    }
 
     return wv;
 }

@@ -10,12 +10,14 @@ TEST(EchoPacketTest, EncodeDecode) {
 
     // Send the payload to the sever.
     // What server sees..
-    std::span<uint8_t> ps(payload);
     EchoPacket ec2;
 
     // Decode the payload.
-    EXPECT_TRUE(ec2.decode(ps));
-    EXPECT_EQ(ec1.size(), ec2.size());
+    EXPECT_TRUE(ec2.decodable(payload));
+    EXPECT_TRUE(ec2.try_decode(payload));
+    EXPECT_TRUE(ec2.valid());
+
+    EXPECT_EQ(ec1.totalSize(), ec2.totalSize());
     EXPECT_EQ(ec1.msg, ec2.msg);
 }
 
@@ -29,13 +31,14 @@ TEST(RunTest, EncodeDecode) {
 
     // Send the payload to the server.
     // What server sees..
-    std::span<uint8_t> ps(payload);
     RunPacket rp2;
 
     // Decode the payload.
-    EXPECT_TRUE(rp2.decode(ps));
+    EXPECT_TRUE(rp2.decodable(payload));
+    EXPECT_TRUE(rp2.try_decode(payload));
+    EXPECT_TRUE(rp2.valid());
 
-    EXPECT_EQ(rp1.size(), rp2.size());
+    EXPECT_EQ(rp1.totalSize(), rp2.totalSize());
     EXPECT_EQ(rp1.cmd, rp2.cmd);
     EXPECT_EQ(rp1.args.size(), rp2.args.size());
 

@@ -3,22 +3,31 @@
 #include "core/IdGen.hpp"
 #include <atomic>
 #include <deque>
+#include <memory>
+#include "Frame.hpp"
+#include "core/Logger.hpp"
+#include "Packet.hpp"
 
 enum class ConnId : int {};
 class Conn {
 public:
-    ConnId id{nextId<ConnId>()};
+    Conn(int fd);
+    ~Conn();
+
+    const ConnId id{nextId<ConnId>()};
 
     std::deque<uint8_t> incoming;
     std::deque<uint8_t> outgoing;
     std::size_t outgoingOffset{0};
 
-    Conn(int fd);
-    ~Conn();
-
     int fd() const noexcept;
-    void fd(int fd);
-    void clearOutgoing();
+    void closeConn();
+    void try_decodePacket();
 private:
     std::atomic<int> fd_{-1};
+    Logger logger;
+
+    void processPacket(std::unique_ptr<Frame> packet);
+    void processEchoPacket(EchoPacket* echo);
+    void processRunPacket(RunPacket* run);
 };

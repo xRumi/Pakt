@@ -46,7 +46,6 @@ void TCPServer::start() {
         }
 
         // Connection established
-        logger.info("client %s:%d connected", inet_ntoa(connAddr.sin_addr), connAddr.sin_port);
         auto conn = connManager.addConn(connfd);
 
         // Handle Conn.

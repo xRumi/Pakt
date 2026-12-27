@@ -36,6 +36,7 @@ static std::mutex loggerMtx;
 
 class Logger {
 public:
+    Logger() : prefix() {};
     Logger(const std::string& prefix) : prefix(prefix + " | ") {}
     ~Logger(){}
 
@@ -78,6 +79,10 @@ public:
         log(LogLevel::TEST, format, args...);
     }
 
+    void setPrefix(const std::string& str) {
+        prefix = str + " | ";
+    }
+
 private:
     std::string prefix;
 
@@ -118,4 +123,4 @@ private:
 };
 
 // Default logger.
-static Logger logger{""};
+static Logger logger;

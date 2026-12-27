@@ -24,14 +24,40 @@ enum class FrameType : uint32_t {
 class Frame {
 public:
     Frame(FrameType type) : type(type) {}
-
-    const uint32_t _magic{332211};
+    virtual ~Frame() {};
 
     uint32_t magic{332211};
     uint32_t id{nextId()};
     uint32_t size{};
     FrameType type{};
 
+    bool try_decode(std::span<uint8_t> payload) {
+        if (decodable(payload)) return decode(payload);
+        return false;
+    }
+
+    static bool decodable(std::span<uint8_t> payload) {
+        return payload.size() >= frameSize_;
+    }
+
+    bool valid() {
+        return _magic == magic &&
+            type < FrameType::MAX_COUNT;
+    }
+
+    std::size_t frameSize() { return frameSize_; }
+    std::size_t totalSize() { return frameSize_ + size; }
+
+    void encode(std::vector<uint8_t>& payload) {
+        encodeOffset = payload.size();
+
+        payload_push(payload, magic);
+        payload_push(payload, id);
+        payload_push(payload, size);
+        payload_push(payload, type);
+    }
+
+protected:
     // Push and pop generic types.
     template <typename T>
     void payload_push(std::vector<uint8_t>& payload, T&& v) {
@@ -86,22 +112,12 @@ public:
         return true;
     }
 
-    // Encode and decode.
-    void encode(std::vector<uint8_t>& payload) {
-        encodeOffset = payload.size();
-
-        payload_push(payload, magic);
-        payload_push(payload, id);
-        payload_push(payload, size);
-        payload_push(payload, type);
-    }
+    // Decode.
     bool decode(std::span<uint8_t>& payload) {
         RT_POP(payload_pop(payload, magic));
         RT_POP(payload_pop(payload, id));
         RT_POP(payload_pop(payload, size));
         RT_POP(payload_pop(payload, type));
-
-        RT_NEQ(magic, _magic);
 
         return true;
     }
@@ -112,5 +128,7 @@ public:
         memcpy(pSize, &size, sizeof(size));
     }
 private:
+    const uint32_t _magic{332211};
     std::size_t encodeOffset{};
+    static const std::size_t frameSize_{ sizeof(magic) + sizeof(id) + sizeof(size) + sizeof(type) };
 };

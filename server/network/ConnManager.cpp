@@ -16,9 +16,6 @@ void ConnManager::removeConn(ConnId id) {
     auto it = connections.find(id);
     if (it == connections.end()) return;
 
-    int fd = it->second->fd();
-    if (fd >= 0) close(fd);
-
-    it->second->fd(-1);
+    it->second->closeConn();
     connections.erase(it);
 }

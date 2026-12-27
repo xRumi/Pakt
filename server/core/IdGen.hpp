@@ -1,7 +1,7 @@
 
 template <typename T>
 T nextId() {
-    static T id{};
+    static T id{1};
     return id++;
 }
 
