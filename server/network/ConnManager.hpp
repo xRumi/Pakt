@@ -6,10 +6,11 @@
 
 class ConnManager {
 public:
-    Conn& add(int fd);
-    Conn* find(ConnId id);
-    void remove(ConnId id);
+    std::shared_ptr<Conn> addConn(int fd);
+
+    Conn* findConn(ConnId id);
+    void removeConn(ConnId id);
 private:
-    std::unordered_map<ConnId, std::unique_ptr<Conn>> connections;
+    std::unordered_map<ConnId, std::shared_ptr<Conn>> connections;
 };
 

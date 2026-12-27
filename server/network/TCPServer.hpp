@@ -19,10 +19,8 @@ private:
     Logger logger{"TCPServer"};
     ConnManager connManager;
     ThreadPool threadPool;
+    std::mutex mtx;
 
-    std::vector<TCPConnHandler> handlers{4};
-    int handlerIndex{0};
-
-    void setupHandlers();
-    int nextHandlerIndex();
+    std::vector<TCPConnHandler> connHandler{4};
+    void handleConn(std::shared_ptr<Conn>& conn);
 };

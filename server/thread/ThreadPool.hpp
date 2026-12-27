@@ -21,6 +21,6 @@ private:
     std::atomic<bool> not_empty;
     std::atomic<bool> running{true};
 
-    bool try_newThread();
+    void thread_run();
     void thread_loop();
 };

@@ -1,44 +1,66 @@
 #include "ThreadPool.hpp"
 
 void ThreadPool::enqueue(std::function<void()> task) {
-    auto lock = std::lock_guard<std::mutex>(mtx);
+    {
+        std::lock_guard<std::mutex> lock(mtx);
+        tasks.push(task);
 
-    tasks.push(task);
-    if (!try_newThread()) not_empty.notify_one();
+        not_empty = true;
+        not_empty.notify_one();
+    }
+    thread_run();
 }
 
-bool ThreadPool::try_newThread() {
-    if (threads.size() >= limit) return false;
-    std::thread thread = std::thread(&ThreadPool::thread_loop, this);
-    threads.push_back(std::move(thread));
-    return true;
+/**
+ * @brief Creates a new thread if within limit, otherwise notifies others.
+ * 
+ */
+void ThreadPool::thread_run() {
+    std::lock_guard<std::mutex> lock(mtx);
+    if (tasks.size() == 0) return;
+
+    not_empty = true;
+
+    // Prefer creating new thread.
+    if (threads.size() < limit) {
+        std::thread thread = std::thread(&ThreadPool::thread_loop, this);
+        threads.push_back(std::move(thread));
+        return;
+    }
+
+    // Limit reached, new thread won't be created.
+    // Notify others to complete the task.
+    if (tasks.size() == 1) not_empty.notify_one();
+    else not_empty.notify_all();
 }
 
 void ThreadPool::thread_loop() {
     while (running.load(std::memory_order_relaxed)) {
         not_empty.wait(false, std::memory_order_relaxed);
 
-        mtx.lock();
-        if (!tasks.size()) continue;
+        std::function<void()> task;
 
-        std::function<void()> task = tasks.front();
-        tasks.pop();
+        {
+            std::lock_guard<std::mutex> lock(mtx);
+            if (!tasks.size()) {
+                not_empty = false;
+                continue;
+            }
 
-        mtx.unlock();
+            task = tasks.front();
+            tasks.pop();
+        }
 
         task();
     }
 }
 
 void ThreadPool::try_run() {
-    auto lock = std::lock_guard<std::mutex>(mtx);
-    if (tasks.size()) {
-        not_empty = true;
-        if (!try_newThread()) not_empty.notify_one();
-    }
+    thread_run();
 }
 
 void ThreadPool::stop() {
     running = false;
+    not_empty = true;
     not_empty.notify_all();
 }

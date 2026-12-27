@@ -6,8 +6,6 @@
 #include <unistd.h>
 
 void TCPServer::start() {
-    setupHandlers();
-
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
         logger.error("socket() %s", std::strerror(errno));
@@ -49,24 +47,32 @@ void TCPServer::start() {
 
         // Connection established
         logger.info("client %s:%d connected", inet_ntoa(connAddr.sin_addr), connAddr.sin_port);
-        Conn& conn = connManager.add(connfd);
+        auto conn = connManager.addConn(connfd);
 
-        handlers.at(nextHandlerIndex()).addConn(conn);
+        // Handle Conn.
+        handleConn(conn);
+    }
+}
+
+void TCPServer::handleConn(std::shared_ptr<Conn>& conn) {
+    // Give Conn to ConnHandlers.
+    static int handlerIndex = -1;
+    handlerIndex = (handlerIndex + 1) % connHandler.size();
+
+    TCPConnHandler& handler = connHandler.at(handlerIndex);
+    handler.addConn(conn);
+
+    // Run conn handler if it isn't running yet.
+    std::lock_guard<std::mutex> lock(mtx);
+    if (!handler.running()) {
+        handler.running(true);
+
+        threadPool.enqueue([h = &handler] {
+            h->run();
+        });
+
         threadPool.try_run();
     }
-}
-
-void TCPServer::setupHandlers() {
-    for (auto& handler : handlers) {
-        if (handler.running()) continue;
-        threadPool.enqueue([h = &handler] { h->run(); });
-    }
-}
-
-int TCPServer::nextHandlerIndex() {
-  int index = handlerIndex;
-  handlerIndex = (handlerIndex + 1) % handlers.size();
-  return index;
 }
 
 TCPServer::~TCPServer() {

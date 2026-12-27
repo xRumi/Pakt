@@ -1,18 +1,24 @@
 #include "ConnManager.hpp"
+#include <unistd.h>
 
-Conn& ConnManager::add(int fd) {
-    std::unique_ptr<Conn> ptr = std::make_unique<Conn>(fd);
-    Conn& conn = *ptr;
-
-    connections.emplace(conn.id, std::move(ptr));
+std::shared_ptr<Conn> ConnManager::addConn(int fd) {
+    std::shared_ptr<Conn> conn = std::make_shared<Conn>(fd);
+    connections.emplace(conn->id, conn);
     return conn;
 }
 
-Conn *ConnManager::find(ConnId id) {
+Conn* ConnManager::findConn(ConnId id) {
     if (!connections.contains(id)) return nullptr;
     return connections.at(id).get();
 }
 
-void ConnManager::remove(ConnId id) {
-    connections.erase(id);
+void ConnManager::removeConn(ConnId id) {
+    auto it = connections.find(id);
+    if (it == connections.end()) return;
+
+    int fd = it->second->fd();
+    if (fd >= 0) close(fd);
+
+    it->second->fd(-1);
+    connections.erase(it);
 }

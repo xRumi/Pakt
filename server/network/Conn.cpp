@@ -8,4 +8,15 @@ Conn::~Conn() {
     close(fd_);
 }
 
-int Conn::fd() const noexcept { return fd_; }
+int Conn::fd() const noexcept {
+    return fd_;
+}
+
+void Conn::fd(int fd) {
+    if (fd_ != -1) return;
+    fd_ = fd;
+}
+void Conn::clearOutgoing() {
+    outgoing.clear();
+    outgoingOffset = 0;
+}
