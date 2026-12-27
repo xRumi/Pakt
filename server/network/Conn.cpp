@@ -22,8 +22,6 @@ int Conn::fd() const noexcept {
 
 void Conn::closeConn() {
     if (fd_ < 0) return;
-    logger.debug("Connection closed");
-
     close(fd_);
     fd_ = -1;
 }
@@ -35,41 +33,41 @@ void Conn::try_decodePacket() {
     // For now let's just copy to vector.
     std::vector<uint8_t> iv{incoming.begin(), incoming.end()};
 
-    if (!Frame::decodable(iv)) return;
+    if (!BasePacket::decodable(iv)) return;
 
-    Frame frame{FrameType::GENERIC};
+    BasePacket basePacket{BasePacketType::GENERIC};
 
-    // If frame is invalid, close the connection.
-    if (!frame.try_decode(iv) || !frame.valid()) closeConn();
+    // If basePacket is invalid, close the connection.
+    if (!basePacket.try_decode(iv) || !basePacket.valid()) closeConn();
 
-    if (iv.size() < frame.totalSize()) return;
+    if (iv.size() < basePacket.totalSize()) return;
 
-    auto packet = createBasePacket(frame, iv);
+    auto packet = decodePacket(basePacket.type, iv);
     if (!packet.has_value()) closeConn();
 
     incoming.erase(incoming.begin(), incoming.begin() + packet.value()->totalSize());
     processPacket(std::move(packet.value()));
 }
 
-void Conn::processPacket(std::unique_ptr<Frame> packet) {
+void Conn::processPacket(std::unique_ptr<BasePacket> packet) {
     switch (packet->type) {
-        case FrameType::GENERIC: {
+        case BasePacketType::GENERIC: {
             logger.debug("Generic packet received");
             break;
         }
-        case FrameType::ECHO_PACKET: {
+        case BasePacketType::ECHO_PACKET: {
             EchoPacket* echo = dynamic_cast<EchoPacket*>(packet.get());
             logger.debug("Echo packet received = %s", echo->msg.c_str());
             processEchoPacket(echo);
             break;
         }
-        case FrameType::RUN_PACKET: {
+        case BasePacketType::RUN_PACKET: {
             RunPacket* run = dynamic_cast<RunPacket*>(packet.get());
             logger.debug("Run packet received = %s", run->getFullCmd().c_str());
             processRunPacket(run);
             break;
         }
-        case FrameType::MAX_COUNT:
+        case BasePacketType::MAX_COUNT:
         break;
     }
 }

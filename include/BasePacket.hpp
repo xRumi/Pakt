@@ -14,22 +14,22 @@ static uint32_t nextId() {
 #define RT_POP(x) if (!x) { return false; }
 #define RT_NEQ(x, y) if (x != y) { return false; }
 
-enum class FrameType : uint32_t {
+enum class BasePacketType : uint32_t {
     GENERIC,
     ECHO_PACKET,
     RUN_PACKET,
     MAX_COUNT
 };
 
-class Frame {
+class BasePacket {
 public:
-    Frame(FrameType type) : type(type) {}
-    virtual ~Frame() {};
+    BasePacket(BasePacketType type) : type(type) {}
+    virtual ~BasePacket() {};
 
     uint32_t magic{332211};
     uint32_t id{nextId()};
     uint32_t size{};
-    FrameType type{};
+    BasePacketType type{};
 
     bool try_decode(std::span<uint8_t> payload) {
         if (decodable(payload)) return decode(payload);
@@ -37,16 +37,16 @@ public:
     }
 
     static bool decodable(std::span<uint8_t> payload) {
-        return payload.size() >= frameSize_;
+        return payload.size() >= baseSize_;
     }
 
     bool valid() {
         return _magic == magic &&
-            type < FrameType::MAX_COUNT;
+            type < BasePacketType::MAX_COUNT;
     }
 
-    std::size_t frameSize() { return frameSize_; }
-    std::size_t totalSize() { return frameSize_ + size; }
+    std::size_t baseSize() { return baseSize_; }
+    std::size_t totalSize() { return baseSize_ + size; }
 
     void encode(std::vector<uint8_t>& payload) {
         encodeOffset = payload.size();
@@ -130,5 +130,5 @@ protected:
 private:
     const uint32_t _magic{332211};
     std::size_t encodeOffset{};
-    static const std::size_t frameSize_{ sizeof(magic) + sizeof(id) + sizeof(size) + sizeof(type) };
+    static const std::size_t baseSize_{ sizeof(magic) + sizeof(id) + sizeof(size) + sizeof(type) };
 };

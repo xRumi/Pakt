@@ -4,7 +4,7 @@
 #include <atomic>
 #include <deque>
 #include <memory>
-#include "Frame.hpp"
+#include "BasePacket.hpp"
 #include "core/Logger.hpp"
 #include "Packet.hpp"
 
@@ -27,7 +27,7 @@ private:
     std::atomic<int> fd_{-1};
     Logger logger;
 
-    void processPacket(std::unique_ptr<Frame> packet);
+    void processPacket(std::unique_ptr<BasePacket> packet);
     void processEchoPacket(EchoPacket* echo);
     void processRunPacket(RunPacket* run);
 };

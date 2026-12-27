@@ -53,10 +53,10 @@ void sendRequest(int fd) {
 
 void readRequest(int fd) {
     std::vector<uint8_t> buf;
-    Frame frame{FrameType::GENERIC};
+    BasePacket basePacket{BasePacketType::GENERIC};
 
     uint8_t rbuf[64 * 1024];
-    while (!frame.decodable(buf)) {
+    while (!basePacket.decodable(buf)) {
         ssize_t rv = read(fd, &rbuf, sizeof(rbuf));
         if (rv <= 0) {
             if (rv == 0) fatal("read");
@@ -65,15 +65,15 @@ void readRequest(int fd) {
         buf.insert(buf.begin(), rbuf, rbuf + rv);
     }
 
-    if (!frame.try_decode(buf)) {
+    if (!basePacket.try_decode(buf)) {
         fatal("decode");
     }
 
-    auto packet = createBasePacket(frame, buf);
-    if (!packet.has_value()) fatal("createBasePacket");
+    auto packet = decodePacket(basePacket.type, buf);
+    if (!packet.has_value()) fatal("decodePacket");
 
     if (EchoPacket* echo = dynamic_cast<EchoPacket*>(packet->get())) {
-        std::cout << "res = " << echo->msg << "\n";
+        std::cout << "Echo packet received = " << echo->msg << "\n";
         return;
     }
 
