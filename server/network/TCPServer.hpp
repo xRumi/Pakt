@@ -18,7 +18,7 @@ private:
 
     Logger logger{"TCPServer"};
     ConnManager connManager;
-    ThreadPool threadPool;
+    ThreadPool threadPool{4};
     std::mutex mtx;
 
     std::vector<TCPConnHandler> connHandler{4};

@@ -8,7 +8,7 @@
 
 class ThreadPool {
 public:
-    int limit{8};
+    ThreadPool(int limit) : limit(limit) {}
 
     void enqueue(std::function<void()> task);
     void try_run();
@@ -17,6 +17,7 @@ private:
     std::vector<std::thread> threads;
     std::queue<std::function<void()>> tasks;
 
+    int limit{8};
     std::mutex mtx;
     std::atomic<bool> not_empty;
     std::atomic<bool> running{true};

@@ -49,6 +49,8 @@ void ThreadPool::thread_loop() {
 
             task = tasks.front();
             tasks.pop();
+
+            if (!tasks.size()) not_empty = false;
         }
 
         task();

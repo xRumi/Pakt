@@ -120,7 +120,7 @@ int TCPConnHandler::handleRead(ConnId id) {
     ssize_t rv = read(conn.fd(), rbuf, sizeof(rbuf));
     if (rv <= 0) return rv;
 
-    conn.incoming.insert(conn.incoming.end(), rbuf, rbuf + rv);
+    conn.incoming.write_back(rbuf, rv);
 
     conn.try_decodePacket();
     return rv;
@@ -133,18 +133,10 @@ int TCPConnHandler::handleWrite(ConnId id) {
     Conn& conn = *it->second;
     if (conn.fd() < 0) return -1;
 
-    std::size_t size = conn.outgoing.size() - conn.outgoingOffset;
-    if (size == 0) return -1;
+    uint8_t wbuf[64 * 1024];
+    std::size_t size = conn.outgoing.read_front(wbuf, sizeof(wbuf));
 
-    ssize_t wv = write(conn.fd(), &conn.outgoing.front() + conn.outgoingOffset, size);
-    if (wv <= 0) return wv;
-
-    conn.outgoingOffset += wv;
-    if (conn.outgoingOffset == conn.outgoing.size()) {
-        conn.outgoing.clear();
-        conn.outgoingOffset = 0;
-    }
-
+    ssize_t wv = write(conn.fd(), wbuf, size);
     return wv;
 }
 

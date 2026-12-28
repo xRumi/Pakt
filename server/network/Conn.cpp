@@ -2,6 +2,7 @@
 #include <unistd.h>
 #include "core/Logger.hpp"
 #include <arpa/inet.h>
+#include <format>
 
 Conn::Conn(int fd) : fd_(fd) {
     sockaddr_in addr{};
@@ -9,7 +10,8 @@ Conn::Conn(int fd) : fd_(fd) {
     getpeername(fd, (struct sockaddr*)&addr, &addrLen);
 
     std::string connAddr(inet_ntoa(addr.sin_addr));
-    logger.setPrefix(connAddr + ":" + std::to_string(addr.sin_port));
+    std::string prefix = std::format("{}:{:d}", connAddr, ntohs(addr.sin_port));
+    logger.setPrefix(prefix);
 }
 
 Conn::~Conn() {
@@ -31,7 +33,8 @@ void Conn::try_decodePacket() {
 
     // TODO: Replace deque with custom container.
     // For now let's just copy to vector.
-    std::vector<uint8_t> iv{incoming.begin(), incoming.end()};
+    std::vector<uint8_t> iv(incoming.size());
+    incoming.peek_front(iv.data(), incoming.size());
 
     if (!BasePacket::decodable(iv)) return;
 
@@ -45,7 +48,7 @@ void Conn::try_decodePacket() {
     auto packet = decodePacket(basePacket.type, iv);
     if (!packet.has_value()) closeConn();
 
-    incoming.erase(incoming.begin(), incoming.begin() + packet.value()->totalSize());
+    incoming.erase_front(packet.value()->totalSize());
     processPacket(std::move(packet.value()));
 }
 
@@ -79,6 +82,6 @@ void Conn::processEchoPacket(EchoPacket* echo) {
     ec.msg = echo->msg;
     ec.encode(payload);
 
-    outgoing.insert(outgoing.begin(), payload.begin(), payload.end());
+    outgoing.write_back(payload.data(), payload.size());
 }
 void Conn::processRunPacket(RunPacket *run) {}

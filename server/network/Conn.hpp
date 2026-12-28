@@ -2,11 +2,11 @@
 
 #include "core/IdGen.hpp"
 #include <atomic>
-#include <deque>
 #include <memory>
 #include "BasePacket.hpp"
 #include "core/Logger.hpp"
 #include "Packet.hpp"
+#include "ChainBuffer.hpp"
 
 enum class ConnId : int {};
 class Conn {
@@ -16,9 +16,8 @@ public:
 
     const ConnId id{nextId<ConnId>()};
 
-    std::deque<uint8_t> incoming;
-    std::deque<uint8_t> outgoing;
-    std::size_t outgoingOffset{0};
+    ChainBuffer incoming;
+    ChainBuffer outgoing;
 
     int fd() const noexcept;
     void closeConn();

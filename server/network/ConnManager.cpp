@@ -6,10 +6,16 @@ std::shared_ptr<Conn> ConnManager::addConn(int fd) {
     connections.emplace(conn->id, conn);
     return conn;
 }
-
-Conn* ConnManager::findConn(ConnId id) {
-    if (!connections.contains(id)) return nullptr;
-    return connections.at(id).get();
+void ConnManager::removeClosedConn() {
+    std::vector<ConnId> toRemove;
+    for (auto& [id, conn] : connections) {
+        if (conn->fd() < 0) {
+            toRemove.push_back(id);
+        }
+    }
+    for (const auto& id : toRemove) {
+        removeConn(id);
+    }
 }
 
 void ConnManager::removeConn(ConnId id) {

@@ -45,23 +45,25 @@ void TCPServer::start() {
             continue;
         }
 
-        // Connection established
+        // Connection established.
         auto conn = connManager.addConn(connfd);
 
-        // Handle Conn.
         handleConn(conn);
+
+        // Remove closed connections.
+        connManager.removeClosedConn();
     }
 }
 
 void TCPServer::handleConn(std::shared_ptr<Conn>& conn) {
-    // Give Conn to ConnHandlers.
+    // Distribute Conn to handlers.
     static int handlerIndex = -1;
     handlerIndex = (handlerIndex + 1) % connHandler.size();
 
     TCPConnHandler& handler = connHandler.at(handlerIndex);
     handler.addConn(conn);
 
-    // Run conn handler if it isn't running yet.
+    // Run conn handler if it isn't running.
     std::lock_guard<std::mutex> lock(mtx);
     if (!handler.running()) {
         handler.running(true);
