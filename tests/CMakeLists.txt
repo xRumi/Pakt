@@ -17,6 +17,7 @@ enable_testing()
 add_executable(unit_tests
     tests.cpp
     Packet_test.cpp
+    ChainBuffer_test.cpp
 )
 
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/server ${CMAKE_SOURCE_DIR}/client)
